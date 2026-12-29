@@ -22,7 +22,6 @@ use crate::html::{
     bc_threads, cli_panel, layout_with_post_stats, now_ms, recency_class, recency_color_style,
     theme_from_jar, theme_next_from_uri,
 };
-use slug_types::PUBLIC_INDEX_THREAD_LIMIT;
 
 #[derive(Clone)]
 pub(super) struct ThreadRow {
@@ -67,28 +66,11 @@ pub(super) fn collect_thread_rows_for_scope(
         .collect()
 }
 
-/// Sort bump-newest first and keep only the public front page (10 threads).
-pub(super) fn take_public_index(rows: &mut Vec<ThreadRow>) {
-    rows.sort_by(|a, b| b.last_ts.cmp(&a.last_ts));
-    rows.truncate(PUBLIC_INDEX_THREAD_LIMIT);
-}
-
-pub(super) fn public_index_rows(reduced: &ReducerState, now: i64) -> Vec<ThreadRow> {
-    let mut rows = collect_thread_rows_for_scope(reduced, &ScopeId::Public, now);
-    take_public_index(&mut rows);
-    rows
-}
-
-/// Every public thread, bump-newest first — the "show all" behind `/t`.
+/// Every public thread, bump-newest first (`/`, `/t`, and the SSE `#thread-feed` morph).
 pub(super) fn all_public_rows(reduced: &ReducerState, now: i64) -> Vec<ThreadRow> {
     let mut rows = collect_thread_rows_for_scope(reduced, &ScopeId::Public, now);
     rows.sort_by(|a, b| b.last_ts.cmp(&a.last_ts));
     rows
-}
-
-/// Whether this public tag is currently on the ephemeral frontpage.
-pub(super) fn is_on_public_index(reduced: &ReducerState, tag: &str, now: i64) -> bool {
-    public_index_rows(reduced, now).iter().any(|r| r.tag == tag)
 }
 
 /// Rooms the user can access, newest activity first (tie-break: room id).
@@ -160,7 +142,7 @@ pub async fn thread_feed_html(state: &AppState) -> Markup {
     let nav = ThreadNav::public();
     let rows = {
         let reduced = state.reduced.read().await;
-        public_index_rows(&reduced, now)
+        all_public_rows(&reduced, now)
     };
     render_thread_feed(Some(&nav), "thread-feed", &rows, now)
 }
@@ -329,7 +311,7 @@ pub(crate) async fn thread_latest_page_region(
 }
 
 /// Full public thread index (`GET /t`): every thread, bump-newest first.
-/// The front page (`/`) shows the ten freshest with a "show all" link here.
+/// Same list as the front page (`/`), without rooms or the newcomer line.
 pub async fn forum_index(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -358,7 +340,7 @@ pub async fn forum_index(
             nav class="breadcrumb" { (bc_threads(None, None)) }
             h2 { "all threads" }
             p class="muted home-index-hint" {
-                (format!("{} live threads, bump-newest first — the front page shows ten", rows.len()))
+                (format!("{} threads, newest activity first", rows.len()))
             }
             div id="new-thread-ui-slot" {
                 @if user.is_some() {
@@ -394,7 +376,7 @@ pub async fn thread_index(
         .as_ref()
         .map(|u| rooms_for_user(&reduced, u))
         .unwrap_or_default();
-    let public_rows = public_index_rows(&reduced, now);
+    let public_rows = all_public_rows(&reduced, now);
     let post_stats = reduced.public_post_stats();
     drop(reduced);
 
@@ -440,16 +422,8 @@ pub async fn thread_index(
             p class="muted home-judge-cta" {
                 "new here? "
                 a href="/vote" { "judge one pair" }
-                " — rankings come from comparisons. "
-                a href="/muse" { "connect Muse" }
-                "."
-            }
-            p class="muted home-index-hint" {
-                "the front page shows ten live threads — "
-                a href="/t" { "show all" }
-                ". bookmark a "
-                code { "/t/…" }
-                " url to keep one."
+                " · "
+                small { a href="/muse" { "muse" } }
             }
             div id="new-thread-ui-slot" {
                 @if user.is_some() {
@@ -459,7 +433,7 @@ pub async fn thread_index(
                 }
             }
             (render_thread_feed(Some(&nav), "thread-feed", &public_rows, now))
-            (cli_panel(&["npx slugsocial@latest public forum list"]))
+            (cli_panel(&["npx slugsocial@latest public forum list --all"]))
         },
         Some(view_count),
         post_stats,

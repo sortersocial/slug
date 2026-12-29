@@ -25,9 +25,8 @@ pub const MAX_ITEM_BODY_PREVIEW_CHARS: usize = 100_000;
 /// Max characters shown for a forum post in HTML and thread RPC until expanded (`expand_post_full`).
 pub const MAX_FORUM_POST_PREVIEW_CHARS: usize = 20_000;
 
-/// Visible public thread-index size (`GET /`, `forum list`, `ListForumThreads` for public).
-/// Older threads stay reachable at `/t/:tag` if you bookmarked the url —
-/// and the full bump-ordered list lives at `/t`.
+/// Default number of public threads in `forum list` / `ListForumThreads` (`--all` lifts it).
+/// The web index (`GET /`, `/t`) is not capped.
 pub const PUBLIC_INDEX_THREAD_LIMIT: usize = 10;
 
 #[derive(Debug, Serialize, Deserialize)]

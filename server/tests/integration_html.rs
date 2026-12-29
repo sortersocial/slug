@@ -645,7 +645,7 @@ async fn test_home_is_thread_index() {
     assert!(guest_body.contains("log in to post"));
     assert!(guest_body.contains("judge one pair"));
     assert!(guest_body.contains("href=\"/vote\""));
-    assert!(guest_body.contains("ten live threads"));
+    assert!(guest_body.contains("href=\"/muse\""));
     assert!(!guest_body.contains("data-testid=\"question-index\""));
 
     let authed = client
@@ -674,7 +674,6 @@ async fn test_home_empty_garden_has_honest_empty_state() {
     assert!(body.contains("id=\"thread-feed\""));
     assert!(body.contains("no threads yet"));
     assert!(body.contains("log in to post"));
-    assert!(body.contains("ten live threads"));
     assert!(!body.contains("data-testid=\"question-index\""));
 }
 
@@ -740,7 +739,7 @@ async fn test_brand_is_mode_toggle_home_goes_garden_elsewhere_goes_home() {
 }
 
 #[tokio::test]
-async fn test_home_index_caps_at_ten_but_old_thread_url_stays() {
+async fn test_home_index_lists_every_thread_including_live_updates() {
     let (addr, _tmp, _log, state, _handle) = create_test_server_with_state().await;
     {
         let mut w = state.reduced.write().await;
@@ -772,26 +771,22 @@ async fn test_home_index_caps_at_ten_but_old_thread_url_stays() {
         .unwrap_or("");
     assert!(
         feed.contains("href=\"/t/thread-10\""),
-        "newest thread should stay on the board: {feed}"
-    );
-    assert!(
-        feed.contains("href=\"/t/thread-1\""),
-        "tenth-newest should stay on the board: {feed}"
-    );
-    assert!(
-        !feed.contains("href=\"/t/thread-0\""),
-        "oldest thread should fall off the front page: {feed}"
+        "newest thread should be listed: {feed}"
     );
     assert_eq!(
         feed.matches("href=\"/t/thread-").count(),
-        10,
-        "public front page should list ten threads: {feed}"
+        11,
+        "front page should list every thread: {feed}"
     );
     assert!(
-        home.contains("href=\"/t\""),
-        "front page should link to the full thread index: {}",
-        home.chars().take(3000).collect::<String>()
+        feed.find("href=\"/t/thread-10\"") < feed.find("href=\"/t/thread-0\""),
+        "newest activity should come first: {feed}"
     );
+    // The SSE morph replaces the whole list, so it must not be capped either.
+    let morph = slugsocial_server::html::thread_feed_html(&state)
+        .await
+        .into_string();
+    assert_eq!(morph.matches("href=\"/t/thread-").count(), 11, "{morph}");
 
     let all = client
         .get(format!("http://{addr}/t"))
@@ -830,24 +825,9 @@ async fn test_home_index_caps_at_ten_but_old_thread_url_stays() {
         old_body.chars().take(1500).collect::<String>()
     );
     assert!(
-        old_body.contains("off the index"),
-        "fallen-off thread should say bookmark this url: {}",
+        !old_body.contains("off the index"),
+        "every thread is on the index now: {}",
         old_body.chars().take(1500).collect::<String>()
-    );
-
-    let live = client
-        .get(format!("http://{addr}/t/thread-10"))
-        .send()
-        .await
-        .unwrap()
-        .text()
-        .await
-        .unwrap();
-    assert!(live.contains("hello from thread-10"));
-    assert!(
-        !live.contains("off the index"),
-        "frontpage thread should not show the fallen-off hint: {}",
-        live.chars().take(1500).collect::<String>()
     );
 }
 
