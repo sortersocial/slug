@@ -34,7 +34,7 @@ body {
   margin: 0 auto;
   max-width: 38rem;
   min-height: 100vh;
-  padding: 0 1.25rem 4rem;
+  padding: 0.5rem 1.25rem 5rem;
 }
 
 h1, h2, h3 {
@@ -98,6 +98,7 @@ ul.thread-feed {
   padding: 0;
 }
 ul.thread-feed li {
+  overflow-wrap: anywhere;
   border-left: 2px solid var(--line);
   padding: 0.15rem 0 0.15rem 0.5rem;
 }
@@ -564,7 +565,7 @@ nav.breadcrumb.ont-sibling-nav span.bc-sep.ont-sibling-nav-intra {
   padding: 0 1px;
 }
 nav.breadcrumb.ont-sibling-nav span.ont-sibling-nav-group-sep {
-  color: #8a857a;
+  color: #625d53;
   padding: 0 6px;
   user-select: none;
 }
@@ -590,6 +591,15 @@ body.view-ontology nav.breadcrumb.ont-sibling-nav a[aria-current="page"] {
 }
 
 body.view-ontology {
+  /* Garden pages are light: re-point the dark tokens so shared rules stay readable. */
+  --paper: #ebe6dc;
+  --ink: #1a1814;
+  --ink-dim: #5f5a50;
+  --accent: #7d5a22;
+  --line: #c8c4bc;
+  --code-bg: #f7f3eb;
+  --age-fresh: #14622a;
+  --age-old: var(--ink-dim);
   background: #ebe6dc;
   color: #1a1814;
   color-scheme: light;
@@ -918,7 +928,7 @@ body.view-ontology.view-vote-compare.view-vote-compare-fullscreen .vote-compare-
   width: 100%;
   min-height: 100dvh;
   margin: 0;
-  padding: 0;
+  padding: 1rem max(1rem, calc((100% - 960px) / 2)) 3rem;
   box-sizing: border-box;
 }
 body.view-vote-compare-fullscreen {
@@ -1015,7 +1025,7 @@ body.view-ontology .vote-compare-pair {
   margin: 0 0 0.85rem;
 }
 body.view-ontology .vote-compare-vs {
-  color: #8a857a;
+  color: #625d53;
   font-family: var(--font-ui);
   font-size: 0.72rem;
   letter-spacing: 0.1em;
@@ -1158,7 +1168,7 @@ body.view-ontology button.vote-unskip {
   cursor: pointer;
 }
 body.view-ontology .vote-compare-next.is-disabled {
-  color: #8a857a;
+  color: #625d53;
   cursor: default;
   opacity: 0.65;
 }
@@ -1412,7 +1422,7 @@ body.view-ontology .vote-open-name {
 }
 body.view-ontology .vote-open-meta {
   font-size: 0.72rem;
-  color: #8a857a;
+  color: #625d53;
 }
 body.view-ontology .vote-open-links {
   font-size: 0.72rem;
@@ -1518,7 +1528,7 @@ body.view-ontology a.ont-parent-vote {
   white-space: nowrap;
 }
 body.view-ontology a.ont-edge-link {
-  color: #8a857a;
+  color: #625d53;
   text-decoration: none;
   padding: 0 0.15rem;
 }
@@ -1592,7 +1602,7 @@ body.view-ontology section.ont-tab-panel-children > h3 {
   color: #3d3a34;
 }
 body.view-ontology .ont-group-meta {
-  color: #8a857a !important;
+  color: var(--ink-dim) !important;
   font-size: 0.68rem !important;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1619,7 +1629,31 @@ body.view-ontology .ont-rank-score {
   margin-left: auto;
   font-size: 0.78rem;
   font-weight: 400;
+  font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
-  color: #8a857a;
+  color: var(--ink-dim);
   white-space: nowrap;
 }
+
+/* Thread rows: the tag leads, everything after it is one quiet size. */
+ul.thread-feed li .ts-recency { font-family: var(--font-ui); font-size: 0.78rem; font-weight: 400; }
+ul.thread-feed li > a:first-child .muted { font-weight: 400; }
+
+/* Garden cards: text keeps clear of the coloured edge and the right border. */
+body.view-ontology .ont-item-content { padding: 0.6rem 0.75rem; }
+body.view-ontology ol.ont-ranking-list li,
+body.view-ontology ul.ont-group-list li { padding: 0.3rem 0.75rem 0.3rem 0.5rem; }
+body.view-ontology ul.ont-group-list { list-style: none; margin: 0; padding: 0; }
+body.view-ontology ol.ont-ranking-list li::before { font-size: 0.95rem; }
+body.view-ontology ol.ont-ranking-list li a.item-link code,
+body.view-ontology ul.ont-group-list li a.item-link code { background: none; border: none; padding: 0; }
+body.view-ontology p.muted a { font-size: inherit; }
+
+/* One row of controls on phones */
+@media (max-width: 600px) {
+  #controls { flex-wrap: nowrap; }
+  #spread-control { display: none; }
+}
+
+.search-snippet, .search-post-meta { overflow-wrap: anywhere; }
+body.view-ontology .vote-skipped-empty { margin: 1rem auto; max-width: 36rem; padding: 0 0.75rem; }

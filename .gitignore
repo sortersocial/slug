@@ -15,6 +15,7 @@ test/playwright/__pycache__/
 # No JS tooling under top-level scripts/ (use bb / shell)
 scripts/*.js
 scripts/*.mjs
+!scripts/shots.mjs
 scripts/*.cjs
 tmp/
 

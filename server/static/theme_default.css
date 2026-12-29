@@ -28,8 +28,8 @@
   /* Text */
   --signal: #f0f0f0;
   --prose:  #c2c2c2;
-  --ui:     #888;
-  --meta:   #4a4a4a;
+  --ui:     #b4b4b4;
+  --meta:   #9a9a9a;   /* dimmest text: still 4.5:1 on --g4 */
   --link:   #8899ee;
 
   /* Timestamp recency (color-mix endpoints) */
@@ -60,7 +60,7 @@ body {
   margin: 0 auto;
   max-width: 560px;
   min-height: 100vh;
-  padding: 0 16px 48px;
+  padding: 8px 16px 64px;
 }
 
 /* ----------------------------------------------------------------
@@ -125,7 +125,6 @@ div#thread-feed {
   border-color: var(--hi) var(--lo) var(--lo) var(--hi);
   margin: 6px 0;
   padding: 6px;
-  width: fit-content;
 }
 div#thread-feed p.muted {
   color: var(--meta);
@@ -133,6 +132,8 @@ div#thread-feed p.muted {
 }
 ul.thread-feed {
   list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -144,8 +145,8 @@ ul.thread-feed li {
   display: flex;
   align-items: baseline;
   gap: 6px;
+  overflow-wrap: anywhere;
   padding: 5px 10px;
-  width: fit-content;
 }
 ul.thread-feed li:hover { background: var(--g4); }
 ul.thread-feed li > a:first-child {
@@ -162,12 +163,16 @@ ul:not(.thread-feed):not(.ranking) {
   gap: 4px;
   list-style: none;
   margin: 0 0 8px;
+  max-width: 100%;
+  padding: 0;
   width: fit-content;
 }
 ul:not(.thread-feed):not(.ranking) li {
   background: var(--g3);
   border: var(--bv) solid;
   border-color: var(--hi) var(--lo) var(--lo) var(--hi);
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 4px 10px;
   width: fit-content;
 }
@@ -532,7 +537,7 @@ div.thread-paginator { margin-top: 10px; }
   border-color: var(--lo) var(--hi) var(--hi) var(--lo);
   transform: translate(1px, 1px);
 }
-.post-nav-btn.disabled { color: var(--meta); cursor: default; }
+.post-nav-btn.disabled { background: none; border-color: var(--g4); color: var(--meta); cursor: default; }
 .post-nav-pos { font-size: 12px; }
 button.post-nav-btn {
   cursor: pointer;
@@ -599,9 +604,9 @@ span.ingest-meta-primary {
 }
 a.post-num { color: var(--meta); font-size: 12px; }
 a.post-num:hover { color: var(--signal); }
-a.post-author { color: var(--meta); font-size: 12px; text-decoration: none; }
+a.post-author { color: var(--meta); filter: brightness(1.25); font-size: 12px; text-decoration: none; }
 /* Inline per-identity color wins over --meta; keep it on hover, just underline. */
-a.post-author:hover { text-decoration: underline; filter: brightness(1.12); }
+a.post-author:hover { text-decoration: underline; filter: brightness(1.4); }
 
 div.ingest-header-row {
   align-items: center;
@@ -1269,7 +1274,7 @@ body.view-vote-compare-fullscreen .vote-compare-shell {
   box-sizing: border-box;
   margin: 0;
   min-height: 100dvh;
-  padding: 0;
+  padding: 16px max(16px, calc((100% - 960px) / 2)) 48px;
 }
 body.view-vote-compare-fullscreen .vote-compare-shell > h2 {
   display: none;
@@ -1789,7 +1794,7 @@ body.view-ontology.view-ontology-light {
   --signal: #1a1814;
   --prose: #2a2620;
   --ui: #5c5a54;
-  --meta: #88847a;
+  --meta: #67635a;
   --link: #1a4a8c;
   --code-fg: #1a1814;
 
@@ -2476,8 +2481,34 @@ button.vote-unskip {
 button.vote-unskip:hover {
   color: var(--signal);
 }
-.vote-skipped-empty {
+p.muted.vote-skipped-empty {
   margin: 12px auto;
   max-width: 560px;
   padding: 0 16px;
 }
+
+/* /try editor: same inset well as the compose box */
+textarea#editor-input {
+  background: var(--g1);
+  border: var(--bv) solid;
+  border-color: var(--lo) var(--hi) var(--hi) var(--lo);
+  color: var(--signal);
+  font-family: var(--font-code);
+  font-size: 13px;
+  outline: none;
+  padding: 8px 10px;
+  resize: vertical;
+  width: 100%;
+}
+textarea#editor-input:focus { border-color: var(--lo) var(--ui) var(--ui) var(--lo); }
+textarea::placeholder, input::placeholder { color: var(--meta); opacity: 1; }
+
+ul.profile-post-list, ul.search-items, ul.search-threads, ul.search-posts { width: 100% !important; }
+ul.profile-post-list li, ul.search-items li, ul.search-threads li, ul.search-posts li { width: 100% !important; }
+ul.profile-post-list li { margin: 0; }
+p.profile-post-snippet { margin-left: 0; }
+
+ul.thread-feed li > a:first-child .ts-recency,
+ul.thread-feed li > a:first-child .muted { font-weight: normal; }
+div.thread-paginator, div.post-nav { flex-wrap: wrap; row-gap: 6px; }
+.post-nav-btn, .post-nav-pos { white-space: nowrap; }

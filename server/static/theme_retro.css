@@ -13,7 +13,9 @@
 
   /* Timestamp recency (color-mix endpoints) */
   --age-fresh: #0a0;
-  --age-old:   #666;
+  --age-old:   var(--dim);
+
+  --dim: light-dark(#5c5c5c, #a0a0a0);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -25,14 +27,14 @@ body {
   margin: 0 auto;
   max-width: 560px;
   overflow-x: hidden;
-  padding: 0 1rem 3rem;
+  padding: 0.5rem 1rem 4rem;
 }
 
 /* Thread recency (links in feed only) */
-.age-fresh  a { color: #0a0; }
-.age-recent a { color: #a60; }
-.age-week   a { color: #06c; }
-.age-old    a { color: #666; }
+.age-fresh  a { color: light-dark(#070, #3c3); }
+.age-recent a { color: light-dark(#850, #e0a040); }
+.age-week   a { color: light-dark(#05b, #79b8ff); }
+.age-old    a { color: light-dark(#222, #ddd); }
 
 /* User-generated content: serif prose */
 pre {
@@ -114,6 +116,9 @@ div.ingest-entry {
 
 /* Ontology / garden — paper (light) */
 body.view-ontology {
+  --dim: #5c5c5c;
+  --age-old: var(--dim);
+  --age-fresh: #070;
   background: #f5f0e8;
   color: #1a1a1a;
   color-scheme: light;
@@ -149,7 +154,7 @@ body.view-ontology nav.breadcrumb a:hover {
   text-underline-offset: 2px;
 }
 body.view-ontology nav.breadcrumb a.bc-current { color: #111; font-weight: 600; }
-body.view-ontology nav.breadcrumb .bc-sep { color: #888; padding: 0 2px; }
+body.view-ontology nav.breadcrumb .bc-sep { color: var(--dim); padding: 0 2px; }
 
 body.view-ontology .resolver-actions,
 body.view-ontology .vote-ratio-readout-wrap {
@@ -310,7 +315,7 @@ body.view-vote-compare-fullscreen .vote-compare-shell {
   box-sizing: border-box;
   margin: 0;
   min-height: 100dvh;
-  padding: 0;
+  padding: 1rem max(1rem, calc((100% - 960px) / 2)) 3rem;
 }
 body.view-vote-compare-fullscreen .vote-compare-shell > h2 {
   display: none;
@@ -735,4 +740,50 @@ body.view-ontology .ont-rank-score {
   font-variant-numeric: tabular-nums;
   color: #888;
   white-space: nowrap;
+}
+
+/* Quiet text and spacing the browser defaults don't give us */
+.muted { color: var(--dim); }
+p { margin: 0.5rem 0; }
+h1, h2 { font-size: 1.25rem; line-height: 1.3; margin: 1rem 0 0.5rem; }
+
+ul.thread-feed { list-style: none; margin: 0.5rem 0; padding: 0; }
+ul.thread-feed li { overflow-wrap: anywhere; padding: 0.15rem 0; }
+ul.thread-feed li a { text-decoration: none; }
+ul.thread-feed li a:hover { text-decoration: underline; }
+ul.thread-feed li .ts-recency, ul.thread-feed li .muted { font-size: 0.85rem; }
+.search-snippet, .search-post-meta { overflow-wrap: anywhere; }
+
+div.thread-paginator, div.post-nav { align-items: center; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin: 0.5rem 0; }
+.post-nav-btn.disabled { color: var(--dim); text-decoration: none; }
+div.ingest-entry { border-top: 1px solid light-dark(#ccc, #444); padding: 0.5rem 0; }
+div.ingest-meta { align-items: baseline; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; justify-content: space-between; margin-bottom: 0.25rem; }
+
+div.cli-panel { margin: 1rem 0; }
+button.cli-panel-row { background: none; border: 0; color: inherit; cursor: pointer; display: block; overflow-wrap: anywhere; padding: 0.1rem 0; text-align: left; }
+button.cli-panel-row:hover { text-decoration: underline; }
+.cli-panel-label { font-size: 0.8rem; }
+
+input[type="text"] { font-size: 1rem; margin: 0.5rem 0; max-width: 100%; padding: 0.3rem 0.4rem; width: 100%; }
+textarea::placeholder, input::placeholder { color: var(--dim); opacity: 1; }
+
+body.view-ontology .ont-group-meta,
+body.view-ontology .ont-rank-score,
+body.view-ontology a.ont-edge-link,
+nav.breadcrumb.ont-sibling-nav span.ont-sibling-nav-group-sep { color: var(--dim); }
+body.view-ontology .ont-item-meta { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; }
+body.view-ontology ul.ont-group-list { list-style: none; margin: 0.5rem 0; padding: 0; }
+body.view-ontology ol.ont-ranking-list li::before { font-size: 1rem; }
+body.view-ontology .garden-depth-control { font-size: 0.8rem; font-weight: 400; }
+body.view-ontology .vote-preference-slider { display: block; margin: 0.4rem 0; width: 100%; }
+body.view-ontology .vote-explain-label { display: block; margin: 0.75rem 0 0.25rem; }
+body.view-ontology .vote-thread-picker { display: flex; align-items: center; gap: 0.5rem; margin: 0.75rem 0; }
+
+/* These sit outside the padded vote panel */
+body.view-ontology .vote-landing, body.view-ontology .vote-open-index { padding-left: 1rem; padding-right: 1rem; }
+body.view-ontology .vote-skipped-empty { margin: 1rem auto; max-width: 560px; padding: 0 1rem; }
+
+/* Author names carry an inline colour picked for dark pages */
+@media (prefers-color-scheme: light) {
+  a.post-author { filter: brightness(0.45); }
 }
