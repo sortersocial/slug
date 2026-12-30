@@ -1,3 +1,4 @@
+import {renderer} from './paper.mjs';
 import React,{useState,useLayoutEffect,useEffect,useRef,useMemo} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BookOpen,Feather,Download,Check,Plus,RotateCcw,X,ChevronDown,Vote,GripHorizontal,ArrowUpRight,Library} from 'lucide-react';
@@ -27,7 +28,7 @@ const color=name=>colors[['Mara','Eli','Noor','You'].indexOf(name)]||colors[0];
 function By({name}){return <span className="by" style={{color:color(name)}}>{name}</span>}
 
 // Irregular ridges with depth proportional to paper displaced.
-function Pleat({block,lines,reveal}){
+function Pleat({block,lines,reveal,gpu,point}){
   const {height,size,y,i,stop}=block;
   const [pull,setPull]=useState(0);
   const down=useRef(null);
@@ -37,19 +38,21 @@ function Pleat({block,lines,reveal}){
   const passage=lines.slice(i,stop);
   const count=passage.map(l=>l.text).join(' ').split(/\s+/).length;
   return <div className="pleat" style={{top:y,height:Math.max(20,height), '--depth':amplitude+'px'}}>
-    <div className="pleats" style={{transform:'translateY('+pull/2+'px) scaleY('+(1+pull/Math.max(height,25))+')'}}>
+    {!gpu&&<div className="pleats" style={{transform:'translateY('+pull/2+'px) scaleY('+(1+pull/Math.max(height,25))+')'}}>
     {Array.from({length:folds},(_,j)=>{
       const ridge=(n,k)=>Math.sin(3.5*n+k*1.78)*8+Math.cos(k*4+n)*3;
       const points=Array.from({length:17},(_,k)=>k*6.25+'% '+(17+ridge(j,k))+'%');
       const bottom=points.map((_,k)=>k*6.25+'% '+(89+ridge(j+1,k))+'%').reverse();
       return <i key={j} style={{top:(j-.2)*100/folds+'%',height:145/folds+'%',clipPath:'polygon('+points.concat(bottom).join(',')+')',backgroundPosition:j*31+'% 0'}}/>;
     })}
-    </div>
+    </div>}
     <button className="pull" title="Pull down or click to read the gathered text"
       onPointerDown={e=>{down.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}}
-      onPointerMove={e=>{if(down.current!=null)setPull(Math.min(130,Math.max(0,e.clientY-down.current)))}}
-      onPointerUp={()=>{down.current=null;setPull(0);if(pull>30)reveal(passage)}}
-      onPointerCancel={()=>{down.current=null;setPull(0)}} onClick={()=>reveal(passage)}>
+      onPointerMove={e=>{if(down.current!=null){
+        const amount=Math.min(130,Math.max(0,e.clientY-down.current));setPull(amount);point(0,y+height*.5,amount/100)
+      }}}
+      onPointerUp={()=>{down.current=null;point(0,0,0);setPull(0);if(pull>30)reveal(passage)}}
+      onPointerCancel={()=>{down.current=null;point(0,0,0);setPull(0)}} onClick={()=>reveal(passage)}>
       <GripHorizontal/>{count} words<ChevronDown/></button>
   </div>
 }
@@ -59,6 +62,18 @@ function boundaries(el){
 }
 function Loom({data,patch,lines,sourceChange}){
   const {draft}=data;
+  const sheet=useRef(),canvas=useRef(),engine=useRef();
+  const [gpu,setGPU]=useState(false);
+  const point=(...args)=>engine.current?.point(...args);
+  useLayoutEffect(()=>{
+    if(!window.WebGL2RenderingContext)return;
+    function mount(){
+      try{engine.current=renderer(canvas.current);setGPU(true)}
+      catch(e){console.error(e);setGPU(false)}
+    }
+    mount();
+    return ()=>engine.current?.dispose();
+  },[]);
   const original=useRef(),mirror=useRef(),editor=useRef();
   const [cursor,select]=useState(0),[view,setView]=useState(null),[passage,reveal]=useState(null);
   const {links,rows}=useMemo(()=>match(draft.text,lines,draft.pins),[lines,draft]);
@@ -77,8 +92,33 @@ function Loom({data,patch,lines,sourceChange}){
   };
   useLayoutEffect(()=>{
     function measure(){
+      const draftBox=mirror.current.parentNode;
+      // Fit only when the draft outgrows its fixed panel. Its geometry
+      // never depends on the other author's text or the election.
+      const available=draftBox.clientHeight;
+      if(available){
+        draftBox.style.fontSize='';
+        const max=parseFloat(getComputedStyle(draftBox).fontSize);
+        let lo=0.5,hi=max;
+        if(mirror.current.offsetHeight>available-3){
+          for(let i=0;i<10;i++){
+            const size=(lo+hi)/2;
+            draftBox.style.fontSize=size+'px';
+            if(mirror.current.getBoundingClientRect().height>available-3)hi=size;
+            else lo=size;
+          }
+          draftBox.style.fontSize=lo+'px';
+        }
+      }
       const base=boundaries(original.current),target=boundaries(mirror.current);
       const layout=warp(base,target,links);
+      layout.base=base;
+      const tail=layout.blocks.at(-1);
+      const limit=sheet.current.clientHeight;
+      if(limit&&tail&&!tail.seam&&tail.y+tail.height>limit){
+        tail.height=Math.max(0,limit-tail.y);
+        tail.scale=tail.height/tail.size;
+      }
       layout.positions=lines.map((l,i)=>{
         const block=layout.blocks.find(b=>i>=b.i&&i<b.stop);
         return {top:block.y+(base[i]-base[block.i])*block.scale,scale:block.scale,joined:block.seam};
@@ -87,9 +127,14 @@ function Loom({data,patch,lines,sourceChange}){
     }
     measure();
     const obs=new ResizeObserver(measure);
-    obs.observe(original.current);obs.observe(mirror.current);
+    obs.observe(original.current);obs.observe(mirror.current);obs.observe(sheet.current);
     return ()=>obs.disconnect();
   },[links,lines]);
+  useLayoutEffect(()=>{
+    if(!view||!gpu||view.positions.length!==lines.length)return;
+    try{engine.current.update(original.current,lines,highlight,links,view)}
+    catch(e){console.error(e);engine.current.dispose();engine.current=null;setGPU(false)}
+  },[view,gpu,cursor]);
   const message=active?.eligible&&!active.hit;
   const [past,cache]=useState([]);
   useEffect(()=>{
@@ -104,11 +149,17 @@ function Loom({data,patch,lines,sourceChange}){
     </div>
     <div className="desk">
       <article className="paper">
-        <div className="meta"><BookOpen/>Canonical reading
+        <div className="meta"><BookOpen/>Canonical reading <small>{gpu?"3D":"Flat"}</small>
           <span className="authors">{[...new Set(lines.map(l=>l.author))].map(n=><By key={n} name={n}/>)}</span>
         </div>
         <h1>The Birth of Money</h1>
-        <div className="body sheet" style={{height:view?.height}}>
+        <div ref={sheet} className={'body sheet '+(gpu?'gpu':'flat')}
+          onPointerMove={e=>{
+            if(e.buttons)return;
+            const r=sheet.current.getBoundingClientRect();
+            point(2*(e.clientX-r.left)/r.width-1,e.clientY-r.top,0);
+          }} onPointerLeave={()=>point(0,0,0)}>
+          <canvas ref={canvas} aria-hidden="true" onContextLost={()=>setGPU(false)}/>
           <div className="measure" ref={original} aria-hidden="true">
             {lines.map(l=><div className="line" key={l.id}>{l.text}</div>)}
           </div>
@@ -122,7 +173,7 @@ function Loom({data,patch,lines,sourceChange}){
             </div>
           })}
           {view?.blocks.filter(b=>!b.seam&&b.scale<.79&&b.size-b.height>12).map(b=>
-            <Pleat key={b.i} block={b} lines={lines} reveal={reveal}/>)}
+            <Pleat key={b.i} block={b} lines={lines} reveal={reveal} gpu={gpu} point={point}/>)}
           {[...links,...releasing].map(l=><span key={l.id} style={{top:view?.positions[l.index]?.top}} className={releasing.includes(l)?'stitch loose':'stitch'} aria-hidden="true"><i/></span>)}
         </div>
       </article>

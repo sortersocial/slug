@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test test.mjs && npm run build && node smoke.mjs"
+    "test": "rustup run stable rustc --test paper.rs -o node_modules/test-paper && node_modules/test-paper && node --test test.mjs && npm run build && node mesh-test.mjs && node smoke.mjs && node smoke.mjs --gpu"
   },
   "dependencies": {
     "react": "19.2.8",

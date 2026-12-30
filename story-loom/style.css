@@ -116,3 +116,44 @@ summary{cursor:pointer;font-size:12px;padding-top:6px}
 .stitch.loose{animation:release .23s ease-in forwards}
 @keyframes release{to{transform:scaleX(0);opacity:0}}
 @media(prefers-reduced-motion:reduce){.stitch.loose{display:none}}
+
+/* Keep the two live leaves at a fixed size. Only auxiliary panels can scroll. */
+html,body,#root{height:100%;margin:0;overflow:hidden;scrollbar-gutter:auto}
+#root{display:flex;flex-direction:column;height:100dvh}
+header{height:clamp(48px,8vh,74px);flex-shrink:0}
+main{display:flex;flex:1;min-height:0;flex-direction:column;padding:clamp(6px,1.8vh,20px) 0 6px}
+.toolbar,.caption{margin-bottom:clamp(6px,1.35vh,15px)}
+.desk{flex:1;min-height:0;align-items:stretch}
+.paper{min-height:0;display:flex;flex-direction:column;padding:clamp(10px,2.5vh,26px) var(--pad) clamp(10px,2.4vh,26px)}
+.meta{padding-bottom:10px;height:28px;flex-shrink:0}
+.meta small{font-size:10px;color:#9a6b54}
+h1,.title{flex-shrink:0;margin:clamp(8px,1.9vh,22px) 0;font-size:clamp(24px,min(3vw,4.5vh),40px)}
+.body{flex:1;min-height:0;line-height:1.48;font-size:clamp(15px,min(1.4vw,2.12vh),20px)}
+.line{padding-bottom:.7em}
+.mirror{padding:0;position:absolute;top:0;left:0;width:100%}
+.sheet canvas{position:absolute;inset:0 auto auto calc(0px - var(--pad));width:calc(100% + 2 * var(--pad));height:100%;pointer-events:none}
+.flat canvas{display:none}
+.gpu .passage{opacity:0}
+.gpu .pleat{height:0;z-index:3}
+.gpu .pull{font-size:11px;color:#632e21;box-shadow:0 3px 9px #4a1e1144;opacity:.85}
+.gpu .pull:hover{opacity:1}
+.pleat{min-height:0}
+.stitch{height:0;transform:translateY(.73em)}
+.stitch i{position:absolute}
+footer{margin-top:6px;font-size:12px}
+footer button{padding:6px}
+@media(max-width:850px),(max-height:670px){
+  .toolbar>span,.saved,.authors{display:none}
+  .caption{font-size:11px}
+  .switches button{padding:4px 12px}
+  .body{font-size:15px}
+}
+@media(max-width:650px){
+ .title,h1{font-size:clamp(16px,4vw,22px)}.meta{font-size:10px}.meta small{display:none}
+ .caption span{max-width:65%}.pull{font-size:10px}.body{font-size:13px}
+}
+@media(max-height:480px){
+ .caption,.meta,footer{display:none}
+ h1,.title{font-size:20px;margin:0 0 5px}
+ .toolbar{margin-bottom:3px}
+}
