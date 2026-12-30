@@ -1,0 +1,18 @@
+{
+  "name": "slug-story-loom",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test.mjs && npm run build && node smoke.mjs"
+  },
+  "dependencies": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "lucide-react": "0.513.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "jsdom": "27.4.0"
+  }
+}
