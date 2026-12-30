@@ -88,6 +88,7 @@ pub fn create_app(state: AppState) -> Router {
         .route("/search/results", get(crate::html::search_results_fragment))
         .route("/u/:username", get(crate::html::user_profile_page))
         .route("/try", get(crate::html::editor_page))
+        .route("/about", get(crate::html::about_page))
         .route("/muse", get(crate::html::muse_page))
         .route("/muse/", get(crate::html::muse_page))
         .route("/try/check", post(crate::html::editor_check))

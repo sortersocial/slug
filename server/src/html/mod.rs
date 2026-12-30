@@ -15,6 +15,7 @@ mod breadcrumb_path;
 mod editor;
 mod forum;
 mod garden;
+mod about;
 mod muse;
 pub mod routing;
 mod search;
@@ -26,6 +27,7 @@ pub use auth::{
     choose_username_page,
 };
 pub use editor::{editor_check, editor_page};
+pub use about::about_page;
 pub use muse::muse_page;
 pub use forum::{
     forum_index, room_page, room_thread_post_view, room_thread_view, thread_feed_html,
@@ -43,6 +45,7 @@ pub(crate) use forum::{
     thread_ui_expand_redacted_post, user_can_post_room,
 };
 pub(crate) use garden::{
+    contested_pair_markup,
     encode_pin_cookie_value, external_resolver_status_markup, garden_ui_copy_rank,
     vote_compare_post_success_js, vote_compare_skip_redirect, vote_skipped_region_markup,
     GARDEN_PIN_COOKIE,
@@ -493,6 +496,7 @@ fn layout_embed_controls(
                 @if show_controls {
                 div id="controls" {
                     a href="https://github.com/sortersocial/slug" id="src-link" { "src" }
+                    a href="/about" id="about-link" { "about" }
                     div id="spread-control" {
                         span { "spread" }
                         input type="range" id="spread-slider" min="0" max="1" step="0.05" value="1";

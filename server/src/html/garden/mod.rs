@@ -2,6 +2,7 @@
 
 mod access;
 mod browse;
+mod contested;
 mod copy;
 mod external;
 mod item;
@@ -15,6 +16,7 @@ mod vote;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use contested::contested_pair_markup;
 pub(crate) use copy::garden_ui_copy_rank;
 pub(crate) use external::external_resolver_status_markup;
 pub(crate) use pin::{encode_pin_cookie_value, GARDEN_PIN_COOKIE};

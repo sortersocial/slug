@@ -1,10 +1,11 @@
 use axum::{
-    extract::State,
+    extract::{Query, State},
     http::{HeaderMap, Uri},
     response::{Html, IntoResponse},
 };
 use axum_extra::extract::cookie::CookieJar;
 use maud::{html, Markup};
+use serde::Deserialize;
 
 use crate::api::optional_principal;
 use crate::canonical_path::canonicalize_tag;
@@ -19,7 +20,7 @@ use super::new_thread::{fragment_new_thread_slot, login_to_post_hint_markup};
 use super::page::auth_strip;
 use super::paginator::{latest_page_offset, render_thread_paginator, snap_page_offset, PAGE_SIZE};
 use crate::html::{
-    bc_threads, cli_panel, layout_with_post_stats, now_ms, recency_class, recency_color_style,
+    bc_threads, contested_pair_markup, cli_panel, layout_with_post_stats, now_ms, recency_class, recency_color_style,
     theme_from_jar, theme_next_from_uri,
 };
 
@@ -362,9 +363,17 @@ pub async fn forum_index(
     Html(page.into_string())
 }
 
+#[derive(Debug, Deserialize)]
+pub struct HomeQuery {
+    /// 1-based position in the contested-pair pager; anything unparseable is the first.
+    #[serde(default)]
+    pair: Option<String>,
+}
+
 /// Public thread index (`GET /`): private rooms (signed-in), then public bump-ordered threads.
 pub async fn thread_index(
     State(state): State<AppState>,
+    Query(query): Query<HomeQuery>,
     headers: HeaderMap,
     jar: CookieJar,
     uri: Uri,
@@ -377,6 +386,10 @@ pub async fn thread_index(
         .map(|u| rooms_for_user(&reduced, u))
         .unwrap_or_default();
     let public_rows = all_public_rows(&reduced, now);
+    let requested = query.pair.and_then(|p| p.parse().ok()).unwrap_or(1);
+    let contested = reduced
+        .content_for_scope(&ScopeId::Public)
+        .and_then(|content| contested_pair_markup(content, requested));
     let post_stats = reduced.public_post_stats();
     drop(reduced);
 
@@ -385,8 +398,8 @@ pub async fn thread_index(
     let strip = auth_strip(&headers, &jar, &reduced_read);
     drop(reduced_read);
 
-    let url_key = canonical_view_url(&uri);
-    let view_count = state.views.get_views(&url_key);
+    // `?pair=` only turns the pager, so it shows the home page's own count.
+    let view_count = state.views.get_views(uri.path());
 
     let page = layout_with_post_stats(
         "slug.social",
@@ -418,12 +431,19 @@ pub async fn thread_index(
                     }
                 }
             }
+            @if let Some(contested) = &contested {
+                (contested)
+            }
             p class="muted" { "dark = time-ordered · light = vote-ranked" }
             p class="muted home-judge-cta" {
-                "new here? "
-                a href="/vote" { "judge one pair" }
+                @if contested.is_some() {
+                    a href="/vote" { "judge something else" }
+                } @else {
+                    "new here? "
+                    a href="/vote" { "judge one pair" }
+                }
                 " · "
-                small { a href="/muse" { "muse" } }
+                a href="/about" { "about" }
             }
             div id="new-thread-ui-slot" {
                 @if user.is_some() {

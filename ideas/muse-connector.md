@@ -97,7 +97,7 @@ v1 is in `server/src/muse/`:
 - `GET /muse/v1/docs.md` — public setup brief Muse can fetch
 - `POST /muse/v1/:tool` — `call_named_tool` (same dispatch as MCP)
 
-Public listing page: `GET /muse` (and `GET /muse.md` = the setup brief). Home links it as **connect Muse**.
+Public listing page: `GET /muse` (and `GET /muse.md` = the setup brief). `/about` links it, alongside the other connectors.
 
 ## Directory submission (blocked on Meta login)
 

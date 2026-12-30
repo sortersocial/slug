@@ -2512,3 +2512,34 @@ ul.thread-feed li > a:first-child .ts-recency,
 ul.thread-feed li > a:first-child .muted { font-weight: normal; }
 div.thread-paginator, div.post-nav { flex-wrap: wrap; row-gap: 6px; }
 .post-nav-btn, .post-nav-pos { white-space: nowrap; }
+
+/* ---- Front page: contested pair ---- */
+.contested { margin: 10px 0; background: var(--g2); border: var(--bv-lg) solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi); padding: 10px 12px; }
+.contested-head { align-items: center; display: flex; justify-content: space-between; gap: 0.75rem; }
+.contested-head h2 { margin: 0; white-space: nowrap; }
+.contested-scope { flex: 1; font-size: 0.8rem; min-width: 0; overflow-wrap: anywhere; }
+.contested-pager { align-items: center; display: flex; gap: 0.25rem; font-family: var(--font-ui); font-size: 0.85rem; white-space: nowrap; }
+.contested-pager a { background: var(--g4); color: var(--signal); border: var(--bv) solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi); min-width: 2.5rem; padding: 0.35rem 0.6rem; text-align: center; text-decoration: none; }
+.contested-pair { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: 0.75rem 0; }
+.contested-side-right { text-align: right; }
+.contested-side-right .contested-body { text-align: start; }
+.contested-item { color: var(--signal); font-family: var(--font-code); font-weight: 700; overflow-wrap: anywhere; text-decoration: none; }
+.contested-item:hover { text-decoration: underline; }
+.contested-body { -webkit-box-orient: vertical; -webkit-line-clamp: 4; display: -webkit-box; font-family: var(--font-prose); font-size: 0.9rem; line-height: 1.4; margin: 0.35rem 0 0; overflow: hidden; overflow-wrap: anywhere; }
+.contested-bar { background: #c98a4b; display: flex; height: 8px; }
+.contested-bar span { background: var(--link); }
+.contested-tally { display: flex; font-family: var(--font-ui); font-size: 0.8rem; font-variant-numeric: tabular-nums; justify-content: space-between; margin: 0.25rem 0 0.75rem; }
+.contested-argument { border-left: 3px solid var(--link); margin: 0.6rem 0; padding: 0 0 0 0.75rem; }
+.contested-argument + .contested-argument { border-left: 0; border-right: 3px solid #c98a4b; padding: 0 0.75rem 0 0; }
+.contested-argument + .contested-argument footer { text-align: right; }
+.contested-reason { -webkit-box-orient: vertical; -webkit-line-clamp: 4; display: -webkit-box; font-family: var(--font-prose); font-size: 0.95rem; line-height: 1.45; margin: 0; overflow: hidden; overflow-wrap: anywhere; }
+.contested-argument footer { font-size: 0.8rem; margin-top: 0.2rem; overflow-wrap: anywhere; }
+.contested-actions { margin: 0.75rem 0 0; }
+.contested-judge { background: var(--g5); color: var(--signal); border: var(--bv) solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi); display: inline-block; font-family: var(--font-ui); font-size: 0.9rem; font-weight: 600; padding: 0.4rem 0.9rem; text-decoration: none; }
+
+ul.profile-post-list { overflow-wrap: anywhere; }
+
+/* Phones: the footer has no room for the bevel slider */
+@media (max-width: 600px) {
+  #spread-control { display: none; }
+}

@@ -645,7 +645,19 @@ async fn test_home_is_thread_index() {
     assert!(guest_body.contains("log in to post"));
     assert!(guest_body.contains("judge one pair"));
     assert!(guest_body.contains("href=\"/vote\""));
-    assert!(guest_body.contains("href=\"/muse\""));
+    assert!(!guest_body.contains("href=\"/muse\""));
+    assert!(guest_body.contains("href=\"/about\""));
+    let about = client
+        .get(format!("http://{addr}/about"))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    for connector in ["claude mcp add", "codex mcp add", "href=\"/muse\"", "npx slugsocial@latest"] {
+        assert!(about.contains(connector), "about page is missing {connector}");
+    }
     assert!(!guest_body.contains("data-testid=\"question-index\""));
 
     let authed = client
@@ -662,6 +674,60 @@ async fn test_home_is_thread_index() {
         "home should keep post stats: {}",
         body.chars().take(1500).collect::<String>()
     );
+}
+
+#[tokio::test]
+async fn test_home_pages_through_contested_pairs() {
+    let (addr, _tmp, _log, state, _handle) = create_test_server_with_state().await;
+    let ingest = |ts: i64, principal: &str, raw: &str| {
+        Event::Ingest(Ingest {
+            ts,
+            id: format!("ing-contested-{ts}"),
+            raw: raw.into(),
+            principal: principal.into(),
+            delegate: None,
+            room_id: "public".into(),
+            thread_tag: "pets".into(),
+        })
+    };
+    {
+        let mut w = state.reduced.write().await;
+        w.apply_event(ingest(1, "ann", "~cat {meows}\n~dog {barks}\n~fish {swims}\n~newt {crawls}\n~owl {hoots}"));
+        // Split, lopsided on average.
+        w.apply_event(ingest(2, "ann", "{gills}\n~fish 9:1 ~newt"));
+        w.apply_event(ingest(3, "bob", "{legs}\n~fish 2:3 ~newt"));
+        // Split, dead even on average: the most contested.
+        w.apply_event(ingest(4, "ann", "{cats land on their feet}\n~cat 3:1 ~dog"));
+        w.apply_event(ingest(5, "bob", "{dogs fetch}\n~dog 3:1 ~cat"));
+        // One near-even vote: a close call. One lopsided vote: neither.
+        w.apply_event(ingest(6, "ann", "{hard to say}\n~owl 6:5 ~cat"));
+        w.apply_event(ingest(7, "ann", "{no contest}\n~owl 9:1 ~dog"));
+    }
+    let get = |path: &str| {
+        let url = format!("http://{addr}{path}");
+        async move { reqwest::get(url).await.unwrap().text().await.unwrap() }
+    };
+    let section = |body: &str| {
+        let rest = body.split("id=\"contested\"").nth(1).expect("contested section");
+        rest.split("</section>").next().unwrap().to_string()
+    };
+
+    let first = section(&get("/").await);
+    assert!(first.contains(">contested<"), "{first}");
+    assert!(first.contains("cats land on their feet") && first.contains("dogs fetch"), "{first}");
+    assert!(first.contains("split 1–1") && first.contains("1 / 3"), "{first}");
+    assert!(first.contains("href=\"/?pair=3\"") && first.contains("href=\"/?pair=2\""), "{first}");
+    assert!(first.contains("href=\"/vote?left="), "{first}");
+
+    let second = section(&get("/?pair=2").await);
+    assert!(second.contains("gills") && second.contains("legs"), "{second}");
+
+    let third = section(&get("/?pair=3").await);
+    assert!(third.contains(">close call<") && third.contains("hard to say"), "{third}");
+
+    for (path, same_as) in [("/?pair=99", &third), ("/?pair=0", &first), ("/?pair=x", &first)] {
+        assert_eq!(&section(&get(path).await), same_as, "{path}");
+    }
 }
 
 #[tokio::test]

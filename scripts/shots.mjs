@@ -77,13 +77,13 @@ const child = links(gardenHtml, /^\/~\/[a-z0-9_-]+$/).find(h => h !== garden);
 const host = links(await html('/-'), /^\/-\/./)[0];
 
 const PAGES = Object.entries({
-  'home': '/', 'home-signed-in': ['/'], 'threads': '/t', 'thread': '/t/programming-languages', 'thread-signed-in': ['/t/programming-languages'],
+  'home': '/', 'home-signed-in': ['/'], 'home-pair-2': '/?pair=2', 'home-close-call': '/?pair=9', 'threads': '/t', 'thread': '/t/programming-languages', 'thread-signed-in': ['/t/programming-languages'],
   'thread-syntax': '/t/syntax', 'post': '/t/programming-languages/0', 'thread-missing': '/t/no-such-thread',
   'garden-index': '/~', 'garden-scope': garden, 'garden-history': `${garden}?v=history`, 'garden-item': child,
   'garden-aspects': '/~/psalms', 'garden-missing': '/~/no-such-item',
   'external-index': '/-', 'external-item': host,
   'vote': '/vote', 'vote-pair': pair, 'vote-pair-signed-in': pair && [pair], 'vote-skipped': ['/vote/skipped'],
-  'search': '/search', 'search-results': '/search?q=rust', 'profile': '/u/tommy', 'try': '/try', 'muse': '/muse',
+  'search': '/search', 'search-results': '/search?q=rust', 'profile': '/u/tommy', 'try': '/try', 'about': '/about', 'muse': '/muse',
   'room': room && [room], 'room-thread': room && [`${room}/t/walkthrough-thread`], 'room-garden': room && [`${room}/~`],
   'room-item': room && [`${room}/~/secret/item`], 'room-vote': room && [`${room}/vote`], 'room-denied': room,
 })
