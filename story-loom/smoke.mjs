@@ -1,40 +1,54 @@
 import {JSDOM} from 'jsdom';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-
-// Simulate measurements only. This checks the built page's event wiring,
-// not typography, wrapping or rendered animation.
 const dom=new JSDOM(readFileSync('index.html','utf8'),{
   runScripts:'dangerously',url:'http://localhost/',beforeParse(w){
     w.ResizeObserver=class {observe(){} disconnect(){}};
-    w.getComputedStyle=()=>({lineHeight:'30px'});
-    w.Element.prototype.getClientRects=function(){
-      const idx=[...this.parentElement.querySelectorAll('mark')].indexOf(this);
-      const top=(idx*180)+(idx&&this.closest('.measure')?240:0);
-      return [{top,bottom:top+30}];
+    w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+    w.scrollTo=()=>{};
+    // Deterministic rectangles for wiring tests. Wrapping needs a browser.
+    w.Element.prototype.getBoundingClientRect=function(){
+      const step=this.parentNode?.className==='measure'?45:30;
+      return {top:this.matches('.measure>*,.mirror>*')?[...this.parentNode.children].indexOf(this)*step:0,
+        height:this.children.length*(this.className==='measure'?45:30)};
     };
     w.requestAnimationFrame=f=>setTimeout(f,0);
   }
 });
-const w=dom.window, q=s=>w.document.querySelector(s);
-const tick=()=>new Promise(r=>setTimeout(r,45));
+const w=dom.window, q=s=>w.document.querySelector(s),all=s=>[...w.document.querySelectorAll(s)];
+const tick=()=>new Promise(r=>setTimeout(r,40));
+async function click(s){q(s).click();await tick()}
+async function input(field,value){
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field),'value').set.call(field,value);
+  field.dispatchEvent(new w.Event('input',{bubbles:true}));await tick();
+}
 await tick();
-assert.equal(q('.caption strong').textContent.trim(),'4 seams');
-q('.fold button').click();await tick();
-assert.equal(q('.fold button').textContent,'Fold back');
-const field=q('.draft textarea');
-const value='The smith opened his door at dawn.';
-Object.getOwnPropertyDescriptor(w.HTMLTextAreaElement.prototype,'value').set.call(field,value);
-field.dispatchEvent(new w.Event('input',{bubbles:true}));
-await tick();
-assert.equal(q('.caption strong').textContent.trim(),'1 seam');
-assert.equal(JSON.parse(w.localStorage.getItem('slug.loom.v1')).draft,value);
-q('nav button:last-child').click();await tick();
-q('.reading section button').click();await tick();
-assert.ok(q('.reading').textContent.includes('By winter'));
-q('nav button:first-child').click();await tick();
-assert.equal(q('.draft textarea').value,value);
-q('.hit span').click();await tick();
-assert.ok(q('.draft textarea').value.includes('By winter'));
-console.log('Built page smoke test passed');
+const t=q('textarea'),initial=t.value;
+assert.deepEqual(all('.joined').map(n=>n.style.top),['60px','180px','300px']);
+await click('.pull');
+assert.match(q('dialog').textContent,/hundred sacks/);
+await click('.close');
+await click('.switches button:last-child');
+assert.equal(all('.joined').length,2);
+assert.equal(t.value,initial);
+await click('.switches button:first-child');
+await click('.export');
+await click('dialog .primary');
+assert.ok(q('.election'));
+const weight=q('[aria-label="You money at k0"]');
+await input(weight,'100000');
+await input(q('[aria-label="You rating at k0"]'),'2800');
+assert.match(q('.sheet .passage[title="You"]').parentNode.textContent,/umbrellas/);
+await click('.election .close');
+await click('nav button');
+assert.equal(all('option').length,5);
+await click('dialog .close');
+await input(t,'> At sun');
+t.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));await tick();
+await click('.hints button');
+assert.equal(t.value,'> At sunrise the gates opened.');
+assert.equal(JSON.parse(w.localStorage.getItem('slug.loom.elastic.v2')).draft.text,t.value);
+await input(t,'At sunrise the gates opened.');
+assert.equal(all('.joined').length,0);
+console.log('Built editor test passed');
 w.close();

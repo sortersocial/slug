@@ -1,25 +1,51 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {seams,folds,sections,sample} from './story.mjs';
-test('example, matched phrases and both ends of the interruption',()=>{
-  const matches=seams(sample.original,sample.draft);
-  assert.equal(matches.length,4);
-  assert.equal(matches[0].left.key,'The smith opened his door at dawn.');
-  assert.equal(matches[1].left.key,'By morning the blade was a plough.');
-  const pieces=sections(sample.original,sample.draft,matches);
-  for(const [side,name] of [['a','original'],['b','draft']])
-    assert.equal(pieces.map(p=>p.shared??p[side]).join(''),sample[name])
+import {books,example,match,elect,submit,warp,graph,node,verse,rules} from './story.mjs';
+const live=elect(books,{},'Greedy');
+test('marker required, exact match and prefix suggestions',()=>{
+  const {rows,links}=match('At sunrise the gates opened.\n> At sun\n> At sunrise the gates opened.\n> There was no silver left!',live.lines);
+  assert.equal(rows[1].eligible.length,1);
+  assert.deepEqual(links.map(x=>x.i),[2]);
 });
-test('remove, replace, repeat, out of order',()=>{
-  const a='First line. Second line. Third line.';
-  assert.equal(seams(a,'').length,0);
-  assert.equal(seams(a,'First line! Second line.').length,1);
-  assert.equal(seams(a,'First line. First line.').length,1);
-  assert.equal(seams(a,'Third line. First line. Second line.').length,2);
+test('duplicates, order and pins',()=>{
+  const lines=['Rain fell.','Dawn came.','Rain fell.'].map((s,i)=>node(i+1,s));
+  assert.deepEqual(match('> Dawn came.\n> Rain fell.',lines).links.map(x=>x.id),[2,3]);
+  assert.equal(match('> Rain fell.',lines,{0:3}).links[0].id,3);
+  assert.equal(match('> Rain fell.\n> Dawn came.',lines,{0:3}).rows[1].reason,'Out of order');
 });
-test('fold only whole spare lines, reopen without losing the handle',()=>{
-  const rows=[{id:1,bottom:30,targetBottom:60},{id:2,top:330,target:180}];
-  assert.deepEqual(folds(rows,30,new Set()),[{id:'1-2',start:90,hide:180}]);
-  assert.equal(folds(rows,30,new Set(['1-2']))[0].hide,0);
-  assert.equal(folds([rows[0],{...rows[1],target:390}],30,new Set()).length,0);
+test('anchors meet exactly under expansion, compression, zero slack and return',()=>{
+  for(const gap of [0,1,17,200,30000]){
+    const targets=[0,33,58,58+gap,88+gap];
+    const {blocks}=warp([0,200,250,350,370,400],targets,[{index:1,i:1},{index:3,i:3}]);
+    assert.deepEqual(blocks.filter(b=>b.seam).map(b=>b.y),[33,58+gap]);
+    assert.equal(blocks[2].scale,gap/100);
+    assert.equal(blocks[4].scale,1);
+  }
+});
+test('ballots change the braid, viterbi avoids contested routes, span can reject an easy win',()=>{
+  assert.equal(live.best.get('k0').name,'Mara');
+  assert.equal(elect(books,{},'Viterbi').best.get('k0').name,'Noor');
+  const ballots={'k0/k3/2':{money:55,rating:2000}};
+  assert.equal(elect(books,ballots,'Greedy').best.get('k0').name,'Noor');
+  assert.equal(elect(books,ballots,'Span').best.get('k0').name,'Mara');
+  const none=Object.fromEntries(live.edges.map(e=>[e.id,{money:0,rating:0}]));
+  for(const r of rules)assert.ok(elect(books,none,r).route.every(e=>e.name==='Mara'));
+});
+test('whole submission, an original passage split at an internal sentence, no loops',()=>{
+  const m=match(example.text,live.lines);
+  assert.equal(m.links.length,3);
+  const book=submit(example,m.rows);
+  assert.equal(graph([...books,book]).edges.filter(e=>e.order===3).length,4);
+  const text='> '+live.lines[3].text+'\nA bell.\n'+verse;
+  const added=submit({title:'test'},match(text,live.lines).rows);
+  assert.ok(graph([...books,added]).forks.has(live.lines[3].id));
+  assert.throws(()=>graph([...books,{...book,lines:[book.lines[3],book.lines[1],book.lines.at(-1)]}]),/loop/);
+  assert.throws(()=>submit({},match('unfinished',[]).rows));
+});
+test('different Isaiah ending is its own route',()=>{
+  const text='Nobody bought the bread.\nIsaiah 2:4';
+  const story=submit({title:'Bread'},match(text,[]).rows);
+  const model=elect([...books,story],{'start/end/3':{money:10000,rating:3000}},'Greedy');
+  assert.equal(model.lines.at(-1).text,'Isaiah 2:4');
+  assert.equal(model.lines.length,2);
 });
