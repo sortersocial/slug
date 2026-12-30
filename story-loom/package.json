@@ -4,12 +4,11 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "rustup run stable rustc --test paper.rs -o node_modules/test-paper && node_modules/test-paper && node --test test.mjs && npm run build && node mesh-test.mjs && node smoke.mjs && node smoke.mjs --gpu"
+    "test": "node --test test.mjs && npm run build && node smoke.mjs"
   },
   "dependencies": {
     "react": "19.2.8",
-    "react-dom": "19.2.8",
-    "lucide-react": "0.513.0"
+    "react-dom": "19.2.8"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

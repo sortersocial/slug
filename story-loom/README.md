@@ -1,30 +1,31 @@
 # Story Loom
 
-Open index.html directly in a modern browser. The React bundle runs offline, separate from Slug's server, auth, CLI and public rankings. No payments or real ballots. Mara, Eli and Noor are fictional authors.
+Open index.html directly. The single offline page uses React and native browser text. No canvas, WebGL, Rust build, login, server calls or payments. Mara, Eli and Noor are fictional authors.
 
-## Try the sheet
+## Read and pick
 
-- Write on the right. The sample catches three times. Delete the marker before “There was no silver left.” and restore it. Add lines between the first two catches until the original stretches. Pull a ridge down or click it to read the gathered passage in a dialog.
-- Start a line with > and type the first words of a sentence on the left. Click a lit occurrence, or Tab to complete a unique prefix. Exact case and punctuation matter. Ordinary prose never binds. Exact repeats choose the next in order unless you select another occurrence. An earlier seam cannot follow a later one. The search is limited to today's displayed path.
-- The draft is a plain textarea with a matching measurement layer. Only the left page adapts to its heights. In fallback mode a CSS ridge stands in for the mesh. White space fills an interval with no source lines. Use Library for the full unwarped reading or any author's intact work.
-- Enter braid adds one local fourth story. It replaces any previous fourth entry and resets ballots. Each nonblank source line is one selectable unit, so use one sentence per line to offer finer seams. The draft needs a final Isaiah citation. Only syntax and chapter range are checked. The shared example ending is recognized automatically.
-- Your story and simulation persist in this browser when local storage is available. File URL storage varies by browser. Export your draft from the header before clearing storage. Library exports a reading without markers. Restore example resets the prototype. Version one data remains under a different storage key.
+The first page is the canonical story. Each + in the margin opens a comparison. The number is the count of other outgoing stretches. Switch alternatives to inspect each losing author, full text and local score. For different exits, follow both paths to their first common return. The text before and after provides context. Library contains each unspliced original.
 
-## The election
+Pick adds a single simulated 2000 Elo ballot at the fork. Another pick there replaces it. Withdraw to undo it. Next fork walks the current canonical route. Changes affect only this browser. Votes opens the simulation controls. No real chess account is connected.
 
-Votes controls hypothetical patrons and chess players. Each candidate has one of each. Score at each fork is half its share of total capital plus half its share of chess weight, where a positive Elo weighs 10^(Elo/400). Zero abstains and an empty house contributes zero. Ties and wholly unvoted forks favor earlier entries. Choosing another rule shows a counterfactual. The example has the same path under Greedy and Span until votes change.
+## Write
 
-- Greedy chooses the highest local score.
-- Span starts with the deepest available successor and challenges it with progressively shorter routes. A shortcut must beat the arithmetic mean score along the current route to its exit. For incomparable exits compare the local scores. This is one experimental interpretation.
-- Viterbi maximizes the product of normalized outgoing scores to an ending using log scores and reverse topological order.
-- Internally, stories share identified occurrences. A catch can promote an internal sentence into a new fork. The path prints a shared sentence once and assigns its display color to the incoming author. Edges retain authorship. The graph rejects cycles. A route can skip an interior fork without deleting its votes. A draft marker may consequently lose its match.
+Type > at the beginning of a line and start a sentence from the left. Click a matching sentence or press Tab to complete a unique candidate. Case and punctuation matter. Ordinary prose never binds. Repeats default to the next occurrence in order. A seam that would go backwards cannot catch.
 
-## Folded paper renderer
+The editor fills the window. The draft only shrinks when it overflows. A hidden copy measures the draft line positions. Between those boundaries the left column finds the largest standard font size that fits, then adjusts tracking and leading within bounds. The visible DOM stays selectable and copyable. No distortion or transformed glyphs. An interval with zero space has a + to open its words. Very dense text may become tiny. Library and controls can scroll independently.
 
-The main desk fits the viewport. The draft font shrinks on overflow, so very long drafts can become hard to read. Library, instructions, unfolded text and voting controls can scroll separately. Look for 3D beside Canonical reading. Flat means WebGL2 or WebAssembly was unavailable.
+Enter braid adds one local fourth story. It replaces your previous entry and resets simulated ballots. Each nonblank source line is one selectable unit. Finish with an Isaiah citation. Only syntax and chapter range are checked.
 
-The idea comes from WebMGE's early Rust WebGL2 renderer (91430b27) and its later texture-based glyph renderer. Here Rust exports the tessellated sheet directly through a WASM memory view. The JS side makes one supersampled ink texture using browser line breaks and fonts, then WebGL2 maps it over the mesh. Each interval is pinned at both ends. Compression raises alternating panels with small bevels. Expansion bows the sheet and draws its waist inward. Move the cursor to change the light or drag a handle down to lift a fold. Reduced motion skips interpolation and pointer lighting. This is a geometric model, not a cloth simulation.
+The workspace saves to local storage when available. Storage for file URLs varies by browser. Export the draft before clearing data. Restore example resets the draft and simulation.
 
-## Build and checks
+## Election
 
-Install Rust stable via rustup and add the wasm32-unknown-unknown target for stable. Run npm install then npm test. This runs the algorithm tests, rebuilds index.html and exercises the bundle in jsdom using simulated layout rectangles. The tests include a native Rust geometry check, an execution of the bundled WASM mesh and both fallback and mocked WebGL wiring. They do not test actual browser rendering. For manual review check resizing, undo, typing at the caret, pulling folds, vote changes, narrow screens and reduced motion. The prior prototype is in commit 0ada6b6.
+Each candidate has a simulated patron and a chess player. Score is half the share of capital plus half the share of chess weight. A positive rating contributes 10^(rating/400). Zero abstains and an empty house contributes zero. Ties and wholly unvoted forks favor earlier entries.
+
+- Greedy chooses the highest score at each fork.
+- Span challenges the route to a shared exit using the average displaced score. Where exits differ it compares the first choices.
+- Viterbi maximizes the product of local shares over a complete route.
+
+## Build
+
+Run npm install and npm test. This runs algorithm tests, rebuilds index.html with esbuild and checks the offline reader and editor in jsdom. Simulated rectangles do not test visual rendering, browser clipboard permissions or real line wrapping. The earlier WebGL experiment is preserved in commit 035eb5b.

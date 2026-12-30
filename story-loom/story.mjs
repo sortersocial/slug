@@ -87,7 +87,7 @@ export function defaults(e){
   const weight=shares?.[e.order]??(e.order===3?0:50);
   return {money:weight,rating:weight?Math.round(1300+400*Math.log10(weight)):0};
 }
-export function elect(stories,ballots,rule){
+export function elect(stories,ballots,rule,picks={}){
   const g=graph(stories),best=new Map(),reach=new Map(),depth=new Map();
   for(const id of g.post){
     const list=g.forks.get(id);
@@ -96,6 +96,7 @@ export function elect(stories,ballots,rule){
     for(const e of list){
       const b=ballots[e.id]??defaults(e);
       e.money=b.money;e.rating=b.rating;e.elo=b.rating?10**(b.rating/400):0;
+      if(picks[id]===e.id)e.elo+=10**(2000/400);
       cash+=e.money;skill+=e.elo;
     }
     let total=0;
@@ -188,4 +189,26 @@ export function warp(natural,targets,links){
   }
   add(natural.length-1,y+natural.at(-1)-natural[i],false);
   return {blocks,height:y};
+}
+
+// Walk both routes until the first common exit. A long detour can replace
+// multiple incumbent passages. The score belongs only to the first choice.
+export function comparison(model,from,alternative){
+  function walk(first){
+    const route=[];
+    for(let e=first;e;e=model.best.get(e.to))route.push(e);
+    return route;
+  }
+  const main=walk(model.best.get(from)),other=walk(alternative);
+  const join=main.find(e=>other.some(x=>x.to===e.to))?.to;
+  const prefix=model.lines.findIndex(l=>l.id===from);
+  const before=prefix<0?[]:model.lines.slice(Math.max(0,prefix-1),prefix+1);
+  const index=model.lines.findIndex(l=>l.id===join);
+  const after=index<0?[]:model.lines.slice(index,index+3);
+  function excerpt(path){
+    return path.slice(0,join?path.findIndex(e=>e.to===join)+1:undefined).map(e=>({
+      author:e.name,text:[...e.body,...(e.to!==join&&model.nodes.has(e.to)?[model.nodes.get(e.to)]:[])].map(l=>l.text).join(' ')
+    }));
+  }
+  return {before,after,a:excerpt(main),b:excerpt(other)};
 }

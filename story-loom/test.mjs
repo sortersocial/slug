@@ -49,3 +49,19 @@ test('different Isaiah ending is its own route',()=>{
   assert.equal(model.lines.at(-1).text,'Isaiah 2:4');
   assert.equal(model.lines.length,2);
 });
+import {comparison} from './story.mjs';
+test('compare shortcut against the whole route up to reconvergence',()=>{
+  const detour=live.forks.get('k0').find(e=>e.name==='Noor');
+  const c=comparison(live,'k0',detour);
+  assert.equal(c.a.length,2);
+  assert.equal(c.b.length,1);
+  assert.equal(c.before.at(-1).id,'k0');
+  assert.equal(c.after[0].id,'k3');
+  assert.equal(c.after[1].author,'Eli');
+});
+test('one simulated pick changes the path without changing the books',()=>{
+  const alt=live.forks.get('k0').find(e=>e.name==='Noor');
+  const changed=elect(books,{},'Greedy',{k0:alt.id});
+  assert.equal(changed.best.get('k0').name,'Noor');
+  assert.equal(live.best.get('k0').name,'Mara');
+});

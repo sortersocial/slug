@@ -1,11 +1,10 @@
-import {renderer} from './paper.mjs';
+import {Reading,Compare,Typeset} from './fit.jsx';
 import React,{useState,useLayoutEffect,useEffect,useRef,useMemo} from 'react';
 import {createRoot} from 'react-dom/client';
-import {BookOpen,Feather,Download,Check,Plus,RotateCcw,X,ChevronDown,Vote,GripHorizontal,ArrowUpRight,Library} from 'lucide-react';
 import {books,example,verse,rules,match,submit,elect,warp} from './story.mjs';
 
 const key='slug.loom.elastic.v2';
-const initial={draft:example,ballots:{},rule:'Greedy',entry:null};
+const initial={draft:example,ballots:{},picks:{},rule:'Greedy',entry:null};
 function load(){
   try{return JSON.parse(localStorage.getItem(key))||initial}catch{return initial}
 }
@@ -19,62 +18,18 @@ function Modal({title,close,children}){
   const ref=useRef();
   useEffect(()=>{ref.current.showModal()},[]);
   return <dialog ref={ref} onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}>
-    <div className="dialogContent"><button className="close icon" onClick={close} aria-label="Close"><X/></button>
+    <div className="dialogContent"><button className="close icon" onClick={close} aria-label="Close">Close</button>
     <h2>{title}</h2>{children}</div>
   </dialog>
 }
-const colors=['#99412c','#39706a','#685085','#38648d'];
-const color=name=>colors[['Mara','Eli','Noor','You'].indexOf(name)]||colors[0];
-function By({name}){return <span className="by" style={{color:color(name)}}>{name}</span>}
-
-// Irregular ridges with depth proportional to paper displaced.
-function Pleat({block,lines,reveal,gpu,point}){
-  const {height,size,y,i,stop}=block;
-  const [pull,setPull]=useState(0);
-  const down=useRef(null);
-  const depth=Math.log2(1+size-height);
-  const folds=Math.max(3,Math.min(13,Math.floor(depth)));
-  const amplitude=2+depth*1.2;
-  const passage=lines.slice(i,stop);
-  const count=passage.map(l=>l.text).join(' ').split(/\s+/).length;
-  return <div className="pleat" style={{top:y,height:Math.max(20,height), '--depth':amplitude+'px'}}>
-    {!gpu&&<div className="pleats" style={{transform:'translateY('+pull/2+'px) scaleY('+(1+pull/Math.max(height,25))+')'}}>
-    {Array.from({length:folds},(_,j)=>{
-      const ridge=(n,k)=>Math.sin(3.5*n+k*1.78)*8+Math.cos(k*4+n)*3;
-      const points=Array.from({length:17},(_,k)=>k*6.25+'% '+(17+ridge(j,k))+'%');
-      const bottom=points.map((_,k)=>k*6.25+'% '+(89+ridge(j+1,k))+'%').reverse();
-      return <i key={j} style={{top:(j-.2)*100/folds+'%',height:145/folds+'%',clipPath:'polygon('+points.concat(bottom).join(',')+')',backgroundPosition:j*31+'% 0'}}/>;
-    })}
-    </div>}
-    <button className="pull" title="Pull down or click to read the gathered text"
-      onPointerDown={e=>{down.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}}
-      onPointerMove={e=>{if(down.current!=null){
-        const amount=Math.min(130,Math.max(0,e.clientY-down.current));setPull(amount);point(0,y+height*.5,amount/100)
-      }}}
-      onPointerUp={()=>{down.current=null;point(0,0,0);setPull(0);if(pull>30)reveal(passage)}}
-      onPointerCancel={()=>{down.current=null;point(0,0,0);setPull(0)}} onClick={()=>reveal(passage)}>
-      <GripHorizontal/>{count} words<ChevronDown/></button>
-  </div>
-}
+function By({name}){return <span className="by">{name}</span>}
 function boundaries(el){
   const rect=el.getBoundingClientRect();
   return [...el.children].map(n=>n.getBoundingClientRect().top-rect.top).concat(rect.height);
 }
 function Loom({data,patch,lines,sourceChange}){
   const {draft}=data;
-  const sheet=useRef(),canvas=useRef(),engine=useRef();
-  const [gpu,setGPU]=useState(false);
-  const point=(...args)=>engine.current?.point(...args);
-  useLayoutEffect(()=>{
-    if(!window.WebGL2RenderingContext)return;
-    function mount(){
-      try{engine.current=renderer(canvas.current);setGPU(true)}
-      catch(e){console.error(e);setGPU(false)}
-    }
-    mount();
-    return ()=>engine.current?.dispose();
-  },[]);
-  const original=useRef(),mirror=useRef(),editor=useRef();
+  const sheet=useRef(),mirror=useRef(),editor=useRef();
   const [cursor,select]=useState(0),[view,setView]=useState(null),[passage,reveal]=useState(null);
   const {links,rows}=useMemo(()=>match(draft.text,lines,draft.pins),[lines,draft]);
   const active=rows[cursor];
@@ -110,38 +65,21 @@ function Loom({data,patch,lines,sourceChange}){
           draftBox.style.fontSize=lo+'px';
         }
       }
-      const base=boundaries(original.current),target=boundaries(mirror.current);
-      const layout=warp(base,target,links);
-      layout.base=base;
+      const target=boundaries(mirror.current);
+      const base=parseFloat(getComputedStyle(draftBox).fontSize)||18;
+      const natural=Array.from({length:lines.length+1},(_,i)=>i);
+      const layout=warp(natural,target,links);
       const tail=layout.blocks.at(-1);
-      const limit=sheet.current.clientHeight;
-      if(limit&&tail&&!tail.seam&&tail.y+tail.height>limit){
-        tail.height=Math.max(0,limit-tail.y);
-        tail.scale=tail.height/tail.size;
-      }
-      layout.positions=lines.map((l,i)=>{
-        const block=layout.blocks.find(b=>i>=b.i&&i<b.stop);
-        return {top:block.y+(base[i]-base[block.i])*block.scale,scale:block.scale,joined:block.seam};
-      });
+      if(tail&&!tail.seam)tail.height=Math.max(0,(sheet.current.clientHeight||600)-tail.y);
+      layout.base=base;
       setView(layout);
     }
     measure();
     const obs=new ResizeObserver(measure);
-    obs.observe(original.current);obs.observe(mirror.current);obs.observe(sheet.current);
+    obs.observe(mirror.current);obs.observe(sheet.current);
     return ()=>obs.disconnect();
   },[links,lines]);
-  useLayoutEffect(()=>{
-    if(!view||!gpu||view.positions.length!==lines.length)return;
-    try{engine.current.update(original.current,lines,highlight,links,view)}
-    catch(e){console.error(e);engine.current.dispose();engine.current=null;setGPU(false)}
-  },[view,gpu,cursor]);
   const message=active?.eligible&&!active.hit;
-  const [past,cache]=useState([]);
-  useEffect(()=>{
-    const timer=setTimeout(()=>cache(links),240);
-    return ()=>clearTimeout(timer);
-  },[links]);
-  const releasing=past.filter(p=>!links.some(l=>l.id===p.id));
   return <>
     <div className="caption">
       <span>Start a line with <kbd>&gt;</kbd> to catch a sentence. <button onClick={sourceChange}>How it works</button></span>
@@ -149,36 +87,30 @@ function Loom({data,patch,lines,sourceChange}){
     </div>
     <div className="desk">
       <article className="paper">
-        <div className="meta"><BookOpen/>Canonical reading <small>{gpu?"3D":"Flat"}</small>
-          <span className="authors">{[...new Set(lines.map(l=>l.author))].map(n=><By key={n} name={n}/>)}</span>
+        <div className="meta">Canonical reading
+          <span className="authors">{[...new Set(lines.map(l=>l.author))].join(' / ')}</span>
         </div>
         <h1>The Birth of Money</h1>
-        <div ref={sheet} className={'body sheet '+(gpu?'gpu':'flat')}
-          onPointerMove={e=>{
-            if(e.buttons)return;
-            const r=sheet.current.getBoundingClientRect();
-            point(2*(e.clientX-r.left)/r.width-1,e.clientY-r.top,0);
-          }} onPointerLeave={()=>point(0,0,0)}>
-          <canvas ref={canvas} aria-hidden="true" onContextLost={()=>setGPU(false)}/>
-          <div className="measure" ref={original} aria-hidden="true">
-            {lines.map(l=><div className="line" key={l.id}>{l.text}</div>)}
-          </div>
-          {lines.map((l,i)=>{
-            const p=view?.positions[i];
-            const lit=highlight.has(l.id);
-            return <div key={l.id} className={'line passage '+(p?.joined?'joined ':'')+(lit?'lit':'')}
-              style={{top:p?.top,transform:'scaleY('+(p?.scale??1)+')','--author':color(l.author)}}
-              onClick={()=>lit&&complete(l)} title={lit?'Use this occurrence':l.author}>
-              <span>{l.text}</span>
+        <div ref={sheet} className="body sheet">
+          {view?.blocks.map(b=>{
+            const parts=lines.slice(b.i,b.stop);
+            if(!b.height)return <button key={b.i} className="gap" style={{top:b.y}}
+              onClick={()=>reveal(parts)}>+{parts.length}</button>;
+            return <div key={b.i+'-'+b.seam} className={'interval '+(b.seam?'joined':'')}
+                style={{top:b.y,height:b.height}}>
+              <Typeset base={view.base} height={b.height} seam={b.seam} fluid={!b.seam&&b.stop<lines.length}>
+                {parts.map(l=><div className={'passage '+(highlight.has(l.id)?'lit':'')} key={l.id}
+                  title={l.author} onClick={()=>{
+                    if(highlight.has(l.id)&&window.getSelection().isCollapsed)complete(l);
+                  }}>{l.text}</div>)}
+              </Typeset>
             </div>
           })}
-          {view?.blocks.filter(b=>!b.seam&&b.scale<.79&&b.size-b.height>12).map(b=>
-            <Pleat key={b.i} block={b} lines={lines} reveal={reveal} gpu={gpu} point={point}/>)}
-          {[...links,...releasing].map(l=><span key={l.id} style={{top:view?.positions[l.index]?.top}} className={releasing.includes(l)?'stitch loose':'stitch'} aria-hidden="true"><i/></span>)}
+          {view?.blocks.filter(b=>b.seam).map(b=><i className="stitch" aria-hidden="true" key={b.i} style={{top:b.y+b.height/2}}/>)}
         </div>
       </article>
       <article className="paper right">
-        <div className="meta"><Feather/>Your story <span className="count">{draft.text.match(/[^\s>]+/g)?.length||0} words</span></div>
+        <div className="meta">Your story <span className="count">{draft.text.match(/[^\s>]+/g)?.length||0} words</span></div>
         <input className="title" aria-label="Draft title" value={draft.title} placeholder="Untitled" onChange={e=>update({title:e.target.value})}/>
         <div className="body draft">
           <div ref={mirror} className="mirror" aria-hidden="true">{rows.map(r=>
@@ -205,7 +137,7 @@ function Loom({data,patch,lines,sourceChange}){
       <b>{candidates.length?candidates.length===1?'Tab to complete':candidates.length+' possible seams':active.reason}</b>
       {candidates.slice(0,6).map(c=><button key={c.id} onClick={()=>complete(c)}>{lines.indexOf(c)+1}. {c.text}</button>)}
     </aside>}
-    {passage&&<Modal title="Inside the fold" close={()=>reveal(null)}><Prose lines={passage}/></Modal>}
+    {passage&&<Modal title="Omitted passage" close={()=>reveal(null)}><Prose lines={passage}/></Modal>}
   </>
 }
 function Prose({lines}){
@@ -219,7 +151,7 @@ const descriptions={
 };
 function Election({data,model,patch,close}){
   return <aside className="election">
-    <button className="close icon" aria-label="Close election" onClick={close}><X/></button>
+    <button className="close icon" aria-label="Close election" onClick={close}>Close</button>
     <h2>Back a stretch</h2>
     <p>Simulated votes. Change the numbers to reweave the left page. Each candidate has one patron and one chess player.</p>
     <p>Each house has half the vote. Capital counts linearly. Chess weight multiplies tenfold every 400 points. Zero means abstain.</p>
@@ -243,11 +175,12 @@ function Election({data,model,patch,close}){
         </div>
       })}
     </fieldset>)}
-    <button className="primary" onClick={()=>patch({ballots:{}})}>Reset votes</button>
+    <button className="primary" onClick={()=>patch({ballots:{},picks:{}})}>Reset votes</button>
   </aside>
 }
 function App(){
   const [data,set]=useState(load),[modal,show]=useState(''),[saved,status]=useState(true);
+  const [writing,write]=useState(false),[fork,open]=useState('start'),[which,setWhich]=useState(0);
   const [panel,toggle]=useState(false),[error,warn]=useState('');
   const {draft,entry,ballots,rule}=data;
   const patch=changes=>{warn('');set(old=>({...old,...changes}))};
@@ -255,8 +188,10 @@ function App(){
     try{localStorage.setItem(key,JSON.stringify(data));status(true)}catch{status(false)}
   },[data]);
   const stories=useMemo(()=>entry?[...books,entry]:books,[entry]);
-  const model=useMemo(()=>elect(stories,ballots,rule),[stories,ballots,rule]);
+  const model=useMemo(()=>elect(stories,ballots,rule,data.picks),[stories,ballots,rule,data.picks]);
   const [edition,pick]=useState(-1);
+  const compare=from=>{open(from);setWhich(0);show('Choose a passage')};
+  const forks=model.route.filter(e=>model.forks.get(e.from).length>1);
   const close=()=>{show('');warn('')};
   const selected=stories[edition];
   const title=selected?.title||'The Birth of Money';
@@ -265,35 +200,45 @@ function App(){
     try{
       const next=submit(draft,match(draft.text,model.lines,draft.pins).rows);
       elect([...books,next],{},rule);
-      close();patch({entry:next,ballots:{}});
+      close();patch({entry:next,ballots:{},picks:{}});
       toggle(true);window.scrollTo(0,0);
     }catch(e){warn(e.message)}
   };
   return <>
     <header>
-      <div className="brand"><svg width="42" height="36" viewBox="0 0 48 38" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round"><path d="M2 26C12 28 17 7 21 16S9 34 9 23 27 7 31 16 19 34 19 23 38 6 41 16 32 31 27 27M37 13l1-9m3 11 5-6"/></svg>Slug <span>Story loom</span></div>
-      <nav><button onClick={()=>{pick(-1);show('Library')}}><Library/>Library</button>
-        <button aria-pressed={panel} onClick={()=>toggle(!panel)}><Vote/>Votes</button>
+      <div className="brand">Slug <span>Story loom</span></div>
+      <nav><button aria-pressed={!writing} onClick={()=>write(false)}>Read</button>
+        <button aria-pressed={writing} onClick={()=>write(true)}>Write</button>
+        <button onClick={()=>{pick(-1);show('Library')}}>Library</button>
+        <button aria-pressed={panel} onClick={()=>toggle(!panel)}>Votes</button>
       </nav>
       <div className="actions">
-        <span className="saved">{saved?<><Check/>Saved locally</>:'Storage unavailable'}</span>
-        <button className="icon" title="Export draft" aria-label="Export draft" onClick={()=>saveText(draft.title,draft.text)}><Download/></button>
-        <button className="export" onClick={()=>show('Enter the braid')}>Enter braid <ArrowUpRight/></button>
+        {writing?<><small>{saved?'Saved locally':'Storage unavailable'}</small>
+          <button onClick={()=>saveText(draft.title,draft.text)}>Export</button>
+          <button className="export" onClick={()=>show('Enter the braid')}>Enter braid</button></>:
+          <button onClick={()=>compare(forks[0].from)}>Pick a passage</button>}
       </div>
     </header>
     <main>
+      {writing?<>
       <div className="toolbar">
         <div className="switches">{rules.map(r=><button key={r} aria-pressed={rule===r} onClick={()=>patch({rule:r})}>{r}</button>)}</div>
         <span>{descriptions[rule]}</span>
       </div>
       <Loom {...{data,patch}} lines={model.lines} sourceChange={()=>show('Catching seams')}/>
-      <footer><button onClick={()=>show('Restore example')}><RotateCcw/>Restore example</button>
-      <button onClick={()=>show('New story')}><Plus/>New story</button></footer>
+      <footer><button onClick={()=>show('Restore example')}>Restore example</button>
+      <button onClick={()=>show('New story')}>New story</button></footer>
 
+      </>:<Reading model={model} open={compare}/>}
     </main>
     {panel&&<Election {...{data,model,patch}} close={()=>toggle(false)}/>}
     {modal&&<Modal title={modal} close={close}>
-      {modal==='Library'?<>
+      {modal==='Choose a passage'?<Compare model={model} from={fork} index={which} setIndex={setWhich}
+        picks={data.picks||{}} pick={id=>{
+          const picks={...data.picks};
+          if(picks[fork]===id)delete picks[fork];else picks[fork]=id;
+          patch({picks});setWhich(0);
+        }} next={()=>compare(forks[(forks.findIndex(e=>e.from===fork)+1)%forks.length].from)}/>:modal==='Library'?<>
         <select aria-label="Reading" value={edition} onChange={e=>pick(+e.target.value)}>
           <option value="-1">Canonical reading · {rule}</option>
           {stories.map((s,i)=><option key={i} value={i}>{s.name} · {s.title}</option>)}
@@ -303,7 +248,7 @@ function App(){
         <button className="primary" onClick={()=>saveText(title,reading.map(l=>l.text).join('\n\n'))}>Export reading</button>
       </>:modal==='Catching seams'?<>
         <p>Begin a line with <kbd>&gt;</kbd> and type the first words of a sentence on the left. Click a highlighted occurrence, or press Tab when one remains. Match the sentence exactly to catch it.</p>
-        <p>Catch a later sentence to return. Type between the seams. The left paper gathers or stretches. Pull a ridge down or click to read inside. Removing the marker releases it.</p>
+        <p>Catch a later sentence to return. Type between the seams. The type on the left resizes to fit. A + marks a passage without room. Removing the marker releases it.</p>
         <p>Each line of your story becomes one passage unit. Every pair of consecutive catches encloses a contest. Openings and endings compete too. Close with any Isaiah verse and its citation. The sample stories share this ending.</p>
         <p>{verse}</p>
         <button className="primary" onClick={close}>Back to writing</button>
